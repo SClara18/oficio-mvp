@@ -1,0 +1,956 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Oficio — Demo en vivo</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.development.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.development.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+  <style>* { box-sizing: border-box; } body { margin: 0; padding: 0; }
+  ::-webkit-scrollbar { height: 6px; width: 6px; }
+  ::-webkit-scrollbar-track { background: #f1f1f1; }
+  ::-webkit-scrollbar-thumb { background: #ccc; border-radius: 3px; }</style>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="text/babel">
+    const { useState, useEffect } = React;
+
+
+const U = {
+  black:"#000000", white:"#FFFFFF",
+  gray50:"#F6F6F6", gray100:"#EEEEEE", gray200:"#D9D9D9",
+  gray400:"#767676", gray600:"#545454",
+  green:"#06C167", red:"#D32F2F", amber:"#F59E0B", blue:"#276EF1",
+};
+const ff = (sz,w=400,c=U.black)=>({ fontFamily:"'SF Pro Display',-apple-system,sans-serif", fontSize:sz, fontWeight:w, color:c, margin:0, lineHeight:1.3 });
+const cardS = (e={})=>({ background:U.white, borderRadius:12, boxShadow:"0 1px 6px rgba(0,0,0,0.07)", padding:16, border:`1px solid ${U.gray100}`, ...e });
+
+// ─── SOCIOS (uno por categoría) ──────────────────────────────
+const SOCIOS = [
+  { id:1,  name:"Juan Ramírez",   cat:"Electricista", role:"Electricista certificado",   color:"#276EF1", initials:"JR", icon:"⚡", price:350, eta:"4 min",  dist:"0.8 km", rating:4.92, trips:847 },
+  { id:4,  name:"María López",    cat:"Plomero",      role:"Plomera certificada",         color:"#06C167", initials:"ML", icon:"🔧", price:280, eta:"5 min",  dist:"1.1 km", rating:4.88, trips:614 },
+  { id:7,  name:"Sofía Mendez",   cat:"Cerrajero",    role:"Cerrajera profesional",       color:"#F59E0B", initials:"SM", icon:"🪟", price:200, eta:"3 min",  dist:"0.6 km", rating:4.95, trips:734 },
+  { id:10, name:"Valeria Torres", cat:"Pintor",       role:"Pintora de interiores",       color:"#E91E8C", initials:"VT", icon:"🖌️", price:320, eta:"5 min",  dist:"1.0 km", rating:4.90, trips:528 },
+  { id:13, name:"Carlos Vega",    cat:"Carpintero",   role:"Carpintero de obra",          color:"#FF7043", initials:"CV", icon:"🪵", price:320, eta:"10 min", dist:"2.1 km", rating:4.85, trips:631 },
+  { id:15, name:"Elena Soto",     cat:"Aire A/C",     role:"Técnica en climatización",    color:"#4FC3F7", initials:"ES", icon:"❄️", price:400, eta:"4 min",  dist:"0.9 km", rating:4.93, trips:789 },
+  { id:17, name:"Ramón Flores",   cat:"Albañil",      role:"Maestro de obra",             color:"#8D6E63", initials:"RF", icon:"🏠", price:300, eta:"7 min",  dist:"1.5 km", rating:4.82, trips:519 },
+  { id:19, name:"Gabriela Reyes", cat:"Jardinero",    role:"Paisajista certificada",      color:"#43A047", initials:"GR", icon:"🌿", price:220, eta:"4 min",  dist:"0.7 km", rating:4.97, trips:923 },
+];
+
+// Socios secundarios para completar el listado del usuario
+const ALL_WORKERS = [
+  ...SOCIOS,
+  { id:2,  name:"Pedro Salinas",  cat:"Electricista", role:"Técnico industrial",          color:"#1565C0", initials:"PS", icon:"⚡", price:300, eta:"6 min",  dist:"1.3 km", rating:4.75, trips:512 },
+  { id:3,  name:"Luis Herrera",   cat:"Electricista", role:"Electricista residencial",    color:"#5C6BC0", initials:"LH", icon:"⚡", price:260, eta:"12 min", dist:"2.4 km", rating:4.60, trips:298 },
+  { id:5,  name:"Roberto Cruz",   cat:"Plomero",      role:"Plomero residencial",         color:"#00897B", initials:"RC", icon:"🔧", price:250, eta:"9 min",  dist:"1.8 km", rating:4.70, trips:389 },
+  { id:8,  name:"Diego Ruiz",     cat:"Cerrajero",    role:"Cerrajero automotriz",        color:"#E65100", initials:"DR", icon:"🪟", price:180, eta:"8 min",  dist:"1.6 km", rating:4.80, trips:445 },
+  { id:11, name:"Miguel Ángel",   cat:"Pintor",       role:"Pintor de fachadas",          color:"#AD1457", initials:"MA", icon:"🖌️", price:290, eta:"11 min", dist:"2.2 km", rating:4.72, trips:341 },
+  { id:16, name:"Javier Núñez",   cat:"Aire A/C",     role:"Instalación y mantenimiento", color:"#0277BD", initials:"JN", icon:"❄️", price:360, eta:"9 min",  dist:"1.9 km", rating:4.68, trips:355 },
+  { id:20, name:"Tomás Ibarra",   cat:"Jardinero",    role:"Poda y mantenimiento",        color:"#2E7D32", initials:"TI", icon:"🌿", price:180, eta:"8 min",  dist:"1.7 km", rating:4.71, trips:387 },
+];
+
+// ─── SHARED MINI COMPONENTS ──────────────────────────────────
+const Av = ({ initials, color=U.black, size=44 }) => (
+  <div style={{ width:size, height:size, borderRadius:"50%", background:color+"18", border:`2px solid ${color}40`, display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0, ...ff(Math.round(size*.3),700,color) }}>{initials}</div>
+);
+const Stars = ({ r, sz=11 }) => (
+  <span style={{ fontSize:sz }}>{[1,2,3,4,5].map(i=><span key={i} style={{ color:i<=Math.floor(r)?U.amber:U.gray200 }}>★</span>)}</span>
+);
+const SB = ({ dark }) => (
+  <div style={{ display:"flex", justifyContent:"space-between", padding:"10px 18px 6px", ...ff(11,600,dark?U.white:U.black) }}>
+    <span>9:41</span><div style={{ display:"flex", gap:4 }}><span>●●●●</span><span>WiFi</span><span>🔋</span></div>
+  </div>
+);
+
+// ══════════════════════════════════════════════════════════════
+//  USER APP (teléfono grande izquierda)
+// ══════════════════════════════════════════════════════════════
+function UserApp({ liveWorkers, onLogout, onSendRequest, bookingStatus, onBookingReset }) {
+  const [tab, setTab]           = useState("home");
+  const [view, setView]         = useState("home");
+  const [selCat, setSelCat]     = useState(null);
+  const [selW, setSelW]         = useState(null);
+  const [bDate, setBDate]       = useState("Hoy");
+  const [bTime, setBTime]       = useState("10:00 AM");
+  const [desc, setDesc]         = useState("");
+  const [eta, setEta]           = useState(8);
+  const [prog, setProg]         = useState(15);
+  const [loggedIn, setLoggedIn] = useState(false);
+  const [phone, setPhone]       = useState("");
+  const [otp, setOtp]           = useState("");
+  const [ls, setLs]             = useState("phone");
+
+  useEffect(() => {
+    if (view==="tracking") {
+      const t = setInterval(()=>{ setEta(e=>Math.max(0,e-1)); setProg(p=>Math.min(100,p+8)); },1000);
+      return ()=>clearInterval(t);
+    }
+  },[view]);
+
+  // Transición waiting → tracking/rejected cuando el socio responde
+  useEffect(() => {
+    if (view !== "waiting") return;
+    if (bookingStatus === "accepted") {
+      setEta(8); setProg(15); setView("tracking");
+      setTimeout(() => onBookingReset && onBookingReset(), 100);
+    }
+    if (bookingStatus === "rejected") {
+      setView("rejected");
+      setTimeout(() => onBookingReset && onBookingReset(), 100);
+    }
+  }, [bookingStatus]);
+
+  const cw = selCat ? liveWorkers.filter(w=>w.cat===selCat) : liveWorkers;
+  const ci = cat => SOCIOS.find(s=>s.cat===cat)?.icon||"🔧";
+  const cats = [...new Set(ALL_WORKERS.map(w=>w.cat))];
+
+  if (!loggedIn) return (
+    <div style={{ flex:1, display:"flex", flexDirection:"column", background:"#0A0A0A" }}>
+      <SB dark />
+      {ls==="phone" ? (
+        <div style={{ flex:1, display:"flex", flexDirection:"column", padding:"40px 24px 32px" }}>
+          <div style={{ width:52, height:52, background:U.white, borderRadius:16, display:"flex", alignItems:"center", justifyContent:"center", fontSize:26, marginBottom:24, boxShadow:"0 4px 20px rgba(0,0,0,0.4)" }}>🔧</div>
+          <h1 style={{ ...ff(34,800,U.white), letterSpacing:-1.5, marginBottom:8 }}>Oficio</h1>
+          <p style={{ ...ff(14,400,"#999"), marginBottom:48 }}>Servicios a domicilio, cuando los necesitas</p>
+          <div style={{ flex:1 }}/>
+          <div style={{ background:"#161616", border:"1px solid #2e2e2e", borderRadius:10, padding:"14px 16px", display:"flex", gap:10, alignItems:"center", marginBottom:14 }}>
+            <span style={{ ...ff(13,500,"#666") }}>🇲🇽 +52</span>
+            <div style={{ width:1, height:18, background:"#333" }}/>
+            <input value={phone} onChange={e=>setPhone(e.target.value.replace(/\D/g,"").slice(0,10))} placeholder="10 dígitos"
+              style={{ background:"transparent", border:"none", outline:"none", ...ff(15,500,U.white), flex:1 }}/>
+          </div>
+          <button onClick={()=>phone.length>=8&&setLs("otp")}
+            style={{ padding:"15px", borderRadius:100, background:U.green, border:"none", ...ff(15,700,U.white), cursor:"pointer", opacity:phone.length>=8?1:0.35 }}>Continuar</button>
+          <p style={{ ...ff(11,400,"#555"), textAlign:"center", marginTop:16 }}>Al continuar aceptas nuestros Términos</p>
+        </div>
+      ) : (
+        <div style={{ flex:1, padding:"28px 24px" }}>
+          <button onClick={()=>setLs("phone")} style={{ background:"#1e1e1e", border:"1px solid #333", borderRadius:100, width:36, height:36, cursor:"pointer", color:U.white, fontSize:16, marginBottom:24 }}>←</button>
+          <h2 style={{ ...ff(26,800,U.white), marginBottom:8 }}>Código de verificación</h2>
+          <p style={{ ...ff(13,400,"#777"), marginBottom:28 }}>Enviado a +52 {phone}</p>
+          <div style={{ display:"flex", gap:10, marginBottom:20 }}>
+            {[0,1,2,3].map(i=>(
+              <div key={i} style={{ flex:1, height:52, background:"#161616", border:`1px solid ${otp.length>i?U.blue:"#2e2e2e"}`, borderRadius:10, display:"flex", alignItems:"center", justifyContent:"center" }}>
+                <span style={{ ...ff(22,700,U.white) }}>{otp[i]?"●":""}</span>
+              </div>
+            ))}
+          </div>
+          <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr 1fr", gap:8, marginBottom:16 }}>
+            {[1,2,3,4,5,6,7,8,9,"",0,"⌫"].map((k,i)=>(
+              <button key={i} onClick={()=>{ if(k==="⌫") setOtp(p=>p.slice(0,-1)); else if(k!==""&&otp.length<4) setOtp(p=>p+k); }}
+                style={{ padding:"13px", background:k===""?"transparent":"#161616", border:k===""?"none":"1px solid #2a2a2a", borderRadius:10, ...ff(20,500,U.white), cursor:k===""?"default":"pointer" }}>{k}</button>
+            ))}
+          </div>
+          <button onClick={()=>otp.length===4&&setLoggedIn(true)} style={{ width:"100%", padding:"15px", borderRadius:100, background:U.blue, border:"none", ...ff(15,700,U.white), cursor:"pointer", opacity:otp.length===4?1:0.35 }}>Entrar</button>
+        </div>
+      )}
+    </div>
+  );
+
+  // ── MAP ──
+  const MapBlock = () => {
+    const av = cw.filter(w=>w.available);
+    return (
+      <div style={{ margin:"10px 16px", borderRadius:12, overflow:"hidden", height:120, position:"relative", background:"#1C2638", border:`1px solid ${U.gray200}` }}>
+        <svg style={{ position:"absolute", inset:0, width:"100%", height:"100%", opacity:0.1 }} xmlns="http://www.w3.org/2000/svg">
+          {[35,70,100].map(y=><line key={y} x1="0" y1={y} x2="400" y2={y} stroke="#fff" strokeWidth="1"/>)}
+          {[55,120,200,275].map(x=><line key={x} x1={x} y1="0" x2={x} y2="130" stroke="#fff" strokeWidth="1"/>)}
+        </svg>
+        <div style={{ position:"absolute", bottom:12, right:24, display:"flex", flexDirection:"column", alignItems:"center", gap:2 }}>
+          <div style={{ width:24, height:24, borderRadius:"50%", background:"#222", border:"2.5px solid white", display:"flex", alignItems:"center", justifyContent:"center", fontSize:11 }}>🏠</div>
+          <span style={{ ...ff(8,600,U.white), background:"rgba(0,0,0,0.55)", padding:"1px 5px", borderRadius:3 }}>Tú</span>
+        </div>
+        {av.slice(0,5).map((w,i)=>{
+          const positions=[{t:14,l:28},{t:50,l:100},{t:20,l:170},{t:65,l:50},{t:35,l:230}];
+          const p=positions[i]||{t:20,l:50};
+          return (
+            <div key={w.id} style={{ position:"absolute", top:p.t, left:p.l, display:"flex", flexDirection:"column", alignItems:"center", gap:2 }}>
+              <div style={{ width:22, height:22, borderRadius:"50%", background:w.color, border:"2px solid white", display:"flex", alignItems:"center", justifyContent:"center", boxShadow:"0 2px 6px rgba(0,0,0,0.5)", ...ff(8,700,U.white) }}>{w.initials}</div>
+            </div>
+          );
+        })}
+        <div style={{ position:"absolute", bottom:8, left:10, display:"flex", alignItems:"center", gap:5 }}>
+          <div style={{ width:6, height:6, borderRadius:"50%", background:U.green }}/>
+          <span style={{ ...ff(10,600,U.white) }}>{av.length} disponibles ahora</span>
+        </div>
+      </div>
+    );
+  };
+
+  // ── BOTTOM NAV ──
+  const BNav = () => (
+    <div style={{ borderTop:`1px solid ${U.gray100}`, background:U.white, display:"flex", padding:"10px 0 20px", flexShrink:0 }}>
+      {[{k:"home",ic:"🏠",l:"Inicio"},{k:"search",ic:"🔍",l:"Buscar"},{k:"activity",ic:"📋",l:"Actividad"},{k:"account",ic:"👤",l:"Cuenta"}].map(t=>(
+        <button key={t.k} onClick={()=>{ setTab(t.k); setView("home"); }} style={{ flex:1, background:"none", border:"none", cursor:"pointer", display:"flex", flexDirection:"column", alignItems:"center", gap:3 }}>
+          <span style={{ fontSize:21, opacity:tab===t.k?1:0.3 }}>{t.ic}</span>
+          <span style={{ ...ff(10,tab===t.k?700:400,U.black), opacity:tab===t.k?1:0.45 }}>{t.l}</span>
+        </button>
+      ))}
+    </div>
+  );
+
+  // ── HOME ──
+  const Home = () => (
+    <div style={{ flex:1, overflowY:"auto", background:U.gray50 }}>
+      <div style={{ background:U.white, padding:"8px 16px 18px" }}>
+        <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:14 }}>
+          <div>
+            <p style={{ ...ff(11,500,U.gray400), marginBottom:2 }}>📍 Colonia Narvarte, CDMX</p>
+            <h2 style={{ ...ff(20,800,U.black), letterSpacing:-0.5 }}>¿Qué necesitas hoy?</h2>
+          </div>
+          <Av initials="TÚ" color={U.black} size={38}/>
+        </div>
+        <button onClick={()=>setTab("search")} style={{ width:"100%", background:U.gray50, border:`1px solid ${U.gray200}`, borderRadius:10, padding:"10px 14px", display:"flex", gap:8, cursor:"pointer" }}>
+          <span>🔍</span><span style={{ ...ff(13,400,U.gray400) }}>Buscar electricista, plomero...</span>
+        </button>
+      </div>
+      <div style={{ background:U.white, margin:"8px 0 0", padding:"14px 16px 18px" }}>
+        <h3 style={{ ...ff(15,700,U.black), marginBottom:14 }}>Servicios</h3>
+        <div style={{ display:"grid", gridTemplateColumns:"repeat(4,1fr)", gap:10 }}>
+          {SOCIOS.map(s=>{
+            const avCount = liveWorkers.filter(w=>w.cat===s.cat&&w.available).length;
+            return (
+              <div key={s.cat} onClick={()=>{ setSelCat(s.cat); setView("workers"); }} style={{ display:"flex", flexDirection:"column", alignItems:"center", gap:4, cursor:"pointer" }}>
+                <div style={{ width:52, height:52, borderRadius:14, background:s.color+"18", border:`1.5px solid ${s.color}30`, display:"flex", alignItems:"center", justifyContent:"center", fontSize:22, position:"relative" }}>
+                  {s.icon}
+                  {avCount>0 && <div style={{ position:"absolute", top:-3, right:-3, width:14, height:14, borderRadius:"50%", background:U.green, border:`2px solid ${U.white}`, display:"flex", alignItems:"center", justifyContent:"center", ...ff(8,700,U.white) }}>{avCount}</div>}
+                </div>
+                <span style={{ ...ff(10,500,U.gray600), textAlign:"center" }}>{s.cat}</span>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+      <div style={{ background:U.white, margin:"8px 0 0", padding:"14px 16px" }}>
+        <h3 style={{ ...ff(15,700,U.black), marginBottom:12 }}>Disponibles ahora</h3>
+        {liveWorkers.filter(w=>w.available).length===0
+          ? <p style={{ ...ff(13,400,U.gray400), textAlign:"center", padding:"20px 0" }}>😴 Ningún socio en línea aún</p>
+          : liveWorkers.filter(w=>w.available).slice(0,4).map(w=>(
+            <div key={w.id} onClick={()=>{ setSelCat(w.cat); setSelW(w); setView("profile"); }}
+              style={{ display:"flex", alignItems:"center", gap:10, paddingBottom:12, marginBottom:12, borderBottom:`1px solid ${U.gray50}`, cursor:"pointer" }}>
+              <Av initials={w.initials} color={w.color} size={40}/>
+              <div style={{ flex:1 }}>
+                <p style={{ ...ff(13,600,U.black), marginBottom:1 }}>{w.name}</p>
+                <p style={{ ...ff(11,400,U.gray400) }}>{w.icon} {w.cat} · {w.dist} · ● {w.eta}</p>
+              </div>
+              <p style={{ ...ff(13,700,U.black) }}>${w.price}/hr</p>
+            </div>
+          ))
+        }
+      </div>
+    </div>
+  );
+
+  // ── SEARCH ──
+  const Search = () => {
+    const [q,setQ]=useState("");
+    const res = q.length>1 ? liveWorkers.filter(w=>w.name.toLowerCase().includes(q.toLowerCase())||w.cat.toLowerCase().includes(q.toLowerCase())||w.role.toLowerCase().includes(q.toLowerCase())) : [];
+    return (
+      <div style={{ flex:1, display:"flex", flexDirection:"column", background:U.white }}>
+        <div style={{ padding:"8px 16px 12px", borderBottom:`1px solid ${U.gray100}` }}>
+          <div style={{ background:U.gray50, border:`1px solid ${U.gray200}`, borderRadius:10, padding:"10px 14px", display:"flex", gap:8, alignItems:"center" }}>
+            <span>🔍</span>
+            <input autoFocus value={q} onChange={e=>setQ(e.target.value)} placeholder="Busca un oficio o profesional..."
+              style={{ background:"transparent", border:"none", outline:"none", ...ff(13,400,U.black), flex:1 }}/>
+            {q&&<button onClick={()=>setQ("")} style={{ background:"none", border:"none", cursor:"pointer", ...ff(18,400,U.gray400) }}>×</button>}
+          </div>
+        </div>
+        {q.length<2 ? (
+          <div style={{ flex:1, overflowY:"auto", padding:"14px 16px" }}>
+            {SOCIOS.map(s=>{
+              const av=liveWorkers.filter(w=>w.cat===s.cat&&w.available).length;
+              return (
+                <div key={s.cat} onClick={()=>{ setSelCat(s.cat); setView("workers"); }}
+                  style={{ display:"flex", alignItems:"center", gap:12, padding:"11px 0", borderBottom:`1px solid ${U.gray50}`, cursor:"pointer" }}>
+                  <div style={{ width:40, height:40, borderRadius:11, background:s.color+"18", display:"flex", alignItems:"center", justifyContent:"center", fontSize:20 }}>{s.icon}</div>
+                  <div style={{ flex:1 }}>
+                    <p style={{ ...ff(14,500,U.black) }}>{s.cat}</p>
+                    <p style={{ ...ff(11,400,av>0?U.green:U.gray400) }}>{av>0?`● ${av} disponibles ahora`:"Sin disponibles ahora"}</p>
+                  </div>
+                  <span style={{ color:U.gray400 }}>›</span>
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <div style={{ flex:1, overflowY:"auto", padding:"10px 16px", display:"flex", flexDirection:"column", gap:8 }}>
+            {res.length===0
+              ? <p style={{ ...ff(13,400,U.gray400), textAlign:"center", marginTop:40 }}>Sin resultados para "{q}"</p>
+              : res.map(w=>(
+                <div key={w.id} onClick={()=>w.available&&(setSelCat(w.cat),setSelW(w),setView("profile"))}
+                  style={{ ...cardS({ cursor:w.available?"pointer":"default", opacity:w.available?1:0.5 }) }}>
+                  <div style={{ display:"flex", gap:10, alignItems:"center" }}>
+                    <div style={{ position:"relative" }}>
+                      <Av initials={w.initials} color={w.color} size={46}/>
+                      <div style={{ position:"absolute", bottom:1, right:1, width:10, height:10, borderRadius:"50%", background:w.available?U.green:U.gray200, border:`2px solid ${U.white}` }}/>
+                    </div>
+                    <div style={{ flex:1 }}>
+                      <p style={{ ...ff(14,700,U.black), marginBottom:1 }}>{w.name}</p>
+                      <p style={{ ...ff(11,400,U.gray400) }}>{w.icon} {w.role}</p>
+                      <div style={{ display:"flex", gap:5, marginTop:3 }}>
+                        <Stars r={w.rating}/><span style={{ ...ff(11,600,U.black) }}>{w.rating}</span>
+                        <span style={{ ...ff(11,400,U.gray400) }}>· {w.trips}</span>
+                        <span style={{ ...ff(11,600,w.available?U.green:U.gray400) }}>· {w.available?`● ${w.eta}`:"● Offline"}</span>
+                      </div>
+                    </div>
+                    <p style={{ ...ff(13,700,U.black) }}>${w.price}/hr</p>
+                  </div>
+                </div>
+              ))
+            }
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  // ── WORKERS LIST ──
+  const Workers = () => {
+    const [fil,setFil]=useState("Disponibles");
+    let sorted=[...cw];
+    if(fil==="Mejor rating") sorted.sort((a,b)=>b.rating-a.rating);
+    else if(fil==="Más económico") sorted.sort((a,b)=>a.price-b.price);
+    else sorted.sort((a,b)=>b.available-a.available);
+    const av=cw.filter(w=>w.available).length;
+    const sc=SOCIOS.find(s=>s.cat===selCat);
+    return (
+      <div style={{ flex:1, overflowY:"auto", background:U.gray50 }}>
+        <div style={{ background:U.white, padding:"8px 16px 12px" }}>
+          <div style={{ display:"flex", alignItems:"center", gap:10, marginBottom:10 }}>
+            <button onClick={()=>setView("home")} style={{ background:U.gray50, border:"none", borderRadius:100, width:34, height:34, cursor:"pointer", fontSize:17 }}>←</button>
+            <div>
+              <h2 style={{ ...ff(17,700,U.black) }}>{sc?.icon} {selCat}s cerca</h2>
+              <p style={{ ...ff(10,400,av>0?U.green:U.gray400) }}>{av>0?`● ${av} disponibles ahora`:"Todos desconectados"}</p>
+            </div>
+          </div>
+          <div style={{ display:"flex", gap:6, overflowX:"auto" }}>
+            {["Disponibles","Mejor rating","Más económico"].map(fi=>(
+              <button key={fi} onClick={()=>setFil(fi)} style={{ padding:"6px 12px", borderRadius:100, background:fil===fi?U.black:U.white, border:`1px solid ${fil===fi?U.black:U.gray200}`, ...ff(11,fil===fi?600:400,fil===fi?U.white:U.gray600), cursor:"pointer", whiteSpace:"nowrap" }}>{fi}</button>
+            ))}
+          </div>
+        </div>
+        <MapBlock/>
+        {av===0&&<div style={{ margin:"0 16px 10px", ...cardS({ textAlign:"center", padding:24 }) }}>
+          <p style={{ fontSize:32, marginBottom:8 }}>😴</p>
+          <p style={{ ...ff(14,700,U.black), marginBottom:4 }}>Sin profesionales disponibles</p>
+          <p style={{ ...ff(12,400,U.gray400) }}>Activa un socio en los teléfonos de la derecha</p>
+        </div>}
+        <div style={{ padding:"0 16px 16px", display:"flex", flexDirection:"column", gap:8 }}>
+          {sorted.map(w=>(
+            <div key={w.id} onClick={()=>w.available&&(setSelW(w),setView("profile"))}
+              style={{ ...cardS({ cursor:w.available?"pointer":"default", opacity:w.available?1:0.5, position:"relative" }) }}>
+              {!w.available&&<div style={{ position:"absolute", top:8, right:8, ...ff(9,600,U.gray400), background:U.gray100, borderRadius:100, padding:"2px 7px" }}>Offline</div>}
+              <div style={{ display:"flex", gap:10, alignItems:"center" }}>
+                <div style={{ position:"relative" }}>
+                  <Av initials={w.initials} color={w.color} size={46}/>
+                  <div style={{ position:"absolute", bottom:1, right:1, width:10, height:10, borderRadius:"50%", background:w.available?U.green:U.gray200, border:`2px solid ${U.white}` }}/>
+                </div>
+                <div style={{ flex:1 }}>
+                  <div style={{ display:"flex", justifyContent:"space-between" }}>
+                    <p style={{ ...ff(14,700,U.black), marginBottom:1 }}>{w.name}</p>
+                    <p style={{ ...ff(13,700,w.available?U.black:U.gray400) }}>${w.price}/hr</p>
+                  </div>
+                  <p style={{ ...ff(11,400,U.gray400), marginBottom:3 }}>{w.role}</p>
+                  <div style={{ display:"flex", gap:4, alignItems:"center" }}>
+                    <Stars r={w.rating}/><span style={{ ...ff(11,600,U.black) }}>{w.rating}</span>
+                    <span style={{ ...ff(11,400,U.gray400) }}>· {w.trips}</span>
+                    <span style={{ ...ff(11,600,w.available?U.green:U.gray400) }}>· {w.available?`● ${w.eta}`:"● Offline"}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  };
+
+  // ── PROFILE ──
+  const Profile = () => {
+    const w=selW; if(!w) return null;
+    return (
+      <div style={{ flex:1, overflowY:"auto", background:U.gray50 }}>
+        <div style={{ background:U.white, padding:"8px 16px 20px" }}>
+          <button onClick={()=>setView("workers")} style={{ background:U.gray50, border:"none", borderRadius:100, width:34, height:34, cursor:"pointer", fontSize:17, marginBottom:16 }}>←</button>
+          <div style={{ display:"flex", gap:14, alignItems:"center" }}>
+            <Av initials={w.initials} color={w.color} size={62}/>
+            <div>
+              <h2 style={{ ...ff(19,800,U.black), letterSpacing:-0.4, marginBottom:3 }}>{w.name}</h2>
+              <p style={{ ...ff(12,400,U.gray400), marginBottom:5 }}>{w.icon} {w.role}</p>
+              <div style={{ display:"flex", gap:5, alignItems:"center" }}><Stars r={w.rating} sz={12}/><span style={{ ...ff(12,700,U.black) }}>{w.rating}</span><span style={{ ...ff(11,400,U.gray400) }}>({w.trips})</span></div>
+            </div>
+          </div>
+        </div>
+        <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr 1fr", gap:8, padding:"10px 16px" }}>
+          {[[w.dist,"Distancia"],[w.eta,"Llegada"],["8 años","Experiencia"]].map(([v,l])=>(
+            <div key={l} style={{ ...cardS({ textAlign:"center", padding:10 }) }}><p style={{ ...ff(13,800,U.black), marginBottom:2 }}>{v}</p><p style={{ ...ff(9,400,U.gray400) }}>{l}</p></div>
+          ))}
+        </div>
+        <div style={{ margin:"0 16px 8px", ...cardS() }}>
+          <h4 style={{ ...ff(13,700,U.black), marginBottom:10 }}>Verificaciones</h4>
+          {["✅ INE verificada","✅ Antecedentes penales","✅ Licencia profesional","✅ Seguro incluido"].map(v=><p key={v} style={{ ...ff(12,400,U.gray600), marginBottom:6 }}>{v}</p>)}
+        </div>
+        <div style={{ margin:"0 16px 8px", ...cardS() }}>
+          <p style={{ ...ff(12,400,U.gray600), lineHeight:1.55, fontStyle:"italic" }}>"Excelente servicio, muy puntual y profesional."</p>
+          <p style={{ ...ff(10,400,U.gray400), marginTop:5 }}>— Ana García · ★★★★★</p>
+        </div>
+        <div style={{ padding:"10px 16px 24px" }}>
+          <button onClick={()=>setView("booking")} style={{ width:"100%", padding:"15px", borderRadius:100, background:U.black, border:"none", ...ff(14,700,U.white), cursor:"pointer" }}>Contratar · ${w.price}/hr</button>
+        </div>
+      </div>
+    );
+  };
+
+  // ── BOOKING ──
+  const Booking = () => {
+    const w=selW; if(!w) return null;
+    return (
+      <div style={{ flex:1, overflowY:"auto", background:U.gray50 }}>
+        <div style={{ background:U.white, padding:"8px 16px 18px" }}>
+          <button onClick={()=>setView("profile")} style={{ background:U.gray50, border:"none", borderRadius:100, width:34, height:34, cursor:"pointer", fontSize:17, marginBottom:12 }}>←</button>
+          <h2 style={{ ...ff(20,800,U.black), letterSpacing:-0.5 }}>Confirmar servicio</h2>
+        </div>
+        <div style={{ padding:"10px 16px", display:"flex", flexDirection:"column", gap:8 }}>
+          <div style={{ ...cardS({ display:"flex", gap:10, alignItems:"center" }) }}>
+            <Av initials={w.initials} color={w.color} size={44}/>
+            <div><p style={{ ...ff(14,700,U.black), marginBottom:2 }}>{w.name}</p><p style={{ ...ff(11,400,U.gray400) }}>{w.icon} {w.role} · ${w.price}/hr · {w.eta}</p></div>
+          </div>
+          <div style={{ ...cardS() }}>
+            <h4 style={{ ...ff(13,700,U.black), marginBottom:12 }}>¿Cuándo?</h4>
+            <div style={{ display:"flex", gap:6, marginBottom:8 }}>
+              {["Hoy","Mañana","Elegir"].map(d=>(
+                <button key={d} onClick={()=>setBDate(d)} style={{ flex:1, padding:"8px 2px", borderRadius:8, background:bDate===d?U.black:U.gray50, border:`1px solid ${bDate===d?U.black:U.gray200}`, ...ff(11,bDate===d?600:400,bDate===d?U.white:U.gray600), cursor:"pointer" }}>{d}</button>
+              ))}
+            </div>
+            <div style={{ display:"flex", gap:6 }}>
+              {["9:00 AM","10:00 AM","12:00 PM","3:00 PM"].map(t=>(
+                <button key={t} onClick={()=>setBTime(t)} style={{ flex:1, padding:"7px 1px", borderRadius:8, background:bTime===t?U.black:U.gray50, border:`1px solid ${bTime===t?U.black:U.gray200}`, ...ff(9,bTime===t?600:400,bTime===t?U.white:U.gray600), cursor:"pointer" }}>{t}</button>
+              ))}
+            </div>
+          </div>
+          <div style={{ ...cardS() }}>
+            <h4 style={{ ...ff(13,700,U.black), marginBottom:8 }}>Describe el problema</h4>
+            <textarea value={desc} onChange={e=>setDesc(e.target.value)} placeholder={`¿Qué necesitas del ${w.cat.toLowerCase()}?`}
+              style={{ width:"100%", boxSizing:"border-box", background:U.gray50, border:`1px solid ${U.gray200}`, borderRadius:8, padding:10, ...ff(12,400,U.black), resize:"none", outline:"none", height:68 }}/>
+          </div>
+          <div style={{ ...cardS() }}>
+            {[["Tarifa (1 hr)",`$${w.price}`],["Cargo servicio","$35"],["Total estimado",`$${w.price+35}`]].map(([l,v],i)=>(
+              <div key={l} style={{ display:"flex", justifyContent:"space-between", marginBottom:6 }}>
+                <span style={{ ...ff(12,i===2?700:400,i===2?U.black:U.gray600) }}>{l}</span>
+                <span style={{ ...ff(12,i===2?700:400,U.black) }}>{v}</span>
+              </div>
+            ))}
+          </div>
+          <button onClick={()=>{
+            setView("waiting");
+            // Enviar solicitud al socio específico seleccionado
+            if(onSendRequest) {
+              onSendRequest(w.id, {
+                clientDesc: "Usuario cercano",
+                price: w.price,
+                dist: w.dist,
+                desc: desc || `Solicitud de ${w.cat.toLowerCase()}`
+              });
+            }
+          }} style={{ width:"100%", padding:"15px", borderRadius:100, background:U.black, border:"none", ...ff(14,700,U.white), cursor:"pointer" }}>Confirmar y solicitar</button>
+        </div>
+      </div>
+    );
+  };
+
+  // ── TRACKING ──
+  const Tracking = () => {
+    const w=selW; if(!w) return null;
+    return (
+      <div style={{ flex:1, overflowY:"auto", background:U.white }}>
+        <div style={{ background:"#111", height:140, position:"relative", display:"flex", alignItems:"center", justifyContent:"center" }}>
+          <svg style={{ position:"absolute", inset:0, width:"100%", height:"100%", opacity:0.1 }} xmlns="http://www.w3.org/2000/svg">
+            {[35,75,110].map(y=><line key={y} x1="0" y1={y} x2="400" y2={y} stroke="#fff" strokeWidth="1"/>)}
+            {[60,140,230].map(x=><line key={x} x1={x} y1="0" x2={x} y2="150" stroke="#fff" strokeWidth="1"/>)}
+          </svg>
+          <div style={{ position:"absolute", top:20, left:40 }}>
+            <div style={{ width:26, height:26, borderRadius:"50%", background:w.color, border:"3px solid white", display:"flex", alignItems:"center", justifyContent:"center", ...ff(9,700,U.white) }}>{w.initials}</div>
+          </div>
+          <div style={{ position:"absolute", bottom:16, right:32, fontSize:20 }}>🏠</div>
+        </div>
+        <div style={{ padding:"18px 16px 0" }}>
+          <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-end", marginBottom:6 }}>
+            <div><p style={{ ...ff(12,500,U.gray400), marginBottom:2 }}>Llega en</p><h2 style={{ ...ff(38,800,U.black), letterSpacing:-2 }}>{eta} <span style={{ ...ff(18,500,U.gray400) }}>min</span></h2></div>
+            <div style={{ display:"flex", gap:5, alignItems:"center" }}><div style={{ width:7, height:7, borderRadius:"50%", background:U.green }}/><span style={{ ...ff(11,700,U.green) }}>En camino</span></div>
+          </div>
+          <div style={{ height:4, background:U.gray100, borderRadius:4, marginBottom:16 }}>
+            <div style={{ width:`${prog}%`, height:"100%", background:U.green, borderRadius:4, transition:"width 1s" }}/>
+          </div>
+          <div style={{ ...cardS({ display:"flex", alignItems:"center", gap:10, marginBottom:8 }) }}>
+            <Av initials={w.initials} color={w.color} size={46}/>
+            <div style={{ flex:1 }}><p style={{ ...ff(14,700,U.black), marginBottom:2 }}>{w.name}</p><p style={{ ...ff(11,400,U.gray400) }}>{w.icon} {w.role}</p></div>
+            <div style={{ display:"flex", gap:6 }}>
+              <button style={{ width:36, height:36, borderRadius:"50%", background:U.gray50, border:`1px solid ${U.gray200}`, cursor:"pointer", fontSize:15 }}>💬</button>
+              <button style={{ width:36, height:36, borderRadius:"50%", background:U.gray50, border:`1px solid ${U.gray200}`, cursor:"pointer", fontSize:15 }}>📞</button>
+            </div>
+          </div>
+          <div style={{ ...cardS({ marginBottom:10 }) }}>
+            {[[`${w.icon} Servicio`,w.cat],["Fecha",`${bDate} · ${bTime}`],["Pago al finalizar",`$${w.price+35}`]].map(([l,v])=>(
+              <div key={l} style={{ display:"flex", justifyContent:"space-between", paddingBottom:8, marginBottom:8, borderBottom:`1px solid ${U.gray50}` }}>
+                <span style={{ ...ff(12,400,U.gray400) }}>{l}</span><span style={{ ...ff(12,600,U.black) }}>{v}</span>
+              </div>
+            ))}
+          </div>
+          {eta===0&&<button onClick={()=>{ setView("home"); setTab("activity"); }} style={{ width:"100%", padding:"14px", borderRadius:100, background:U.green, border:"none", ...ff(14,700,U.white), cursor:"pointer" }}>✅ Finalizado — Calificar</button>}
+        </div>
+      </div>
+    );
+  };
+
+  // ── ACTIVITY ──
+  const Activity = () => (
+    <div style={{ flex:1, overflowY:"auto", background:U.gray50 }}>
+      <div style={{ background:U.white, padding:"8px 16px 18px" }}><h2 style={{ ...ff(20,800,U.black) }}>Actividad</h2></div>
+      <div style={{ padding:"10px 16px" }}>
+        {[{cat:"Electricista",name:"Juan Ramírez",date:"Hace 2 días",price:385},{cat:"Plomero",name:"María López",date:"Hace 1 semana",price:315},{cat:"Cerrajero",name:"Sofía Mendez",date:"Hace 2 semanas",price:235}].map((j,i)=>(
+          <div key={i} style={{ ...cardS({ marginBottom:8 }) }}>
+            <div style={{ display:"flex", justifyContent:"space-between", marginBottom:5 }}><p style={{ ...ff(14,700,U.black) }}>{ci(j.cat)} {j.cat}</p><p style={{ ...ff(14,700,U.black) }}>${j.price}</p></div>
+            <p style={{ ...ff(12,400,U.gray400), marginBottom:2 }}>{j.name}</p><p style={{ ...ff(11,400,U.gray400) }}>{j.date}</p>
+            <div style={{ marginTop:8, paddingTop:8, borderTop:`1px solid ${U.gray50}`, display:"flex", gap:6 }}>
+              <button style={{ flex:1, padding:"7px", borderRadius:8, background:U.gray50, border:`1px solid ${U.gray200}`, ...ff(11,500,U.black), cursor:"pointer" }}>Contratar de nuevo</button>
+              <button style={{ flex:1, padding:"7px", borderRadius:8, background:U.gray50, border:`1px solid ${U.gray200}`, ...ff(11,500,U.black), cursor:"pointer" }}>Ver recibo</button>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+
+  // ── ACCOUNT ──
+  const Account = () => (
+    <div style={{ flex:1, overflowY:"auto", background:U.gray50 }}>
+      <div style={{ background:U.white, padding:"8px 16px 22px" }}>
+        <div style={{ display:"flex", gap:12, alignItems:"center" }}>
+          <Av initials="TÚ" color={U.black} size={56}/>
+          <div><h2 style={{ ...ff(19,800,U.black) }}>Mi cuenta</h2><p style={{ ...ff(12,400,U.gray400) }}>+52 55 1234 5678</p></div>
+        </div>
+      </div>
+      <div style={{ padding:"10px 16px" }}>
+        {[["💳","Métodos de pago"],["📍","Mis direcciones"],["🔔","Notificaciones"],["🔒","Seguridad"],["⭐","Mis reseñas"],["❓","Ayuda"]].map(([ic,item])=>(
+          <div key={item} style={{ ...cardS({ marginBottom:8, display:"flex", alignItems:"center", gap:10, cursor:"pointer" }) }}>
+            <span style={{ fontSize:17 }}>{ic}</span><span style={{ ...ff(13,500,U.black), flex:1 }}>{item}</span><span style={{ color:U.gray400 }}>›</span>
+          </div>
+        ))}
+        <button onClick={onLogout} style={{ width:"100%", marginTop:8, padding:"13px", borderRadius:100, background:"transparent", border:`1px solid ${U.red}`, ...ff(14,600,U.red), cursor:"pointer" }}>Cerrar sesión</button>
+      </div>
+    </div>
+  );
+
+  // ── WAITING ── pantalla mientras el socio decide
+  const Waiting = () => {
+    const w = selW;
+    const [dots, setDots] = useState(".");
+    useEffect(()=>{
+      const t = setInterval(()=>setDots(d=>d.length>=3?".":d+"."),500);
+      return ()=>clearInterval(t);
+    },[]);
+    return (
+      <div style={{ flex:1, display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", background:U.white, padding:"0 32px", textAlign:"center" }}>
+        <div style={{ width:80, height:80, borderRadius:"50%", background:w?.color+"18", border:`3px solid ${w?.color}40`, display:"flex", alignItems:"center", justifyContent:"center", fontSize:32, marginBottom:24, animation:"pulse 1.5s infinite" }}>
+          {w?.icon||"🔧"}
+        </div>
+        <h2 style={{ ...ff(22,800,U.black), letterSpacing:-0.5, marginBottom:8 }}>Buscando a {w?.name||"tu socio"}</h2>
+        <p style={{ ...ff(14,400,U.gray400), marginBottom:32, lineHeight:1.6 }}>Esperando que acepte tu solicitud{dots}</p>
+        <div style={{ background:U.gray50, border:`1px solid ${U.gray100}`, borderRadius:16, padding:20, width:"100%", marginBottom:24 }}>
+          <div style={{ display:"flex", gap:12, alignItems:"center", marginBottom:12 }}>
+            {w && <Av initials={w.initials} color={w.color} size={46}/>}
+            <div style={{ textAlign:"left" }}>
+              <p style={{ ...ff(14,700,U.black), marginBottom:2 }}>{w?.name}</p>
+              <p style={{ ...ff(12,400,U.gray400) }}>{w?.icon} {w?.role}</p>
+            </div>
+          </div>
+          <div style={{ display:"flex", gap:8 }}>
+            {[["Precio",`$${w?.price}/hr`],["Distancia",w?.dist],["Llegada",w?.eta]].map(([l,v])=>(
+              <div key={l} style={{ flex:1, background:U.white, borderRadius:10, padding:"8px 4px", textAlign:"center", border:`1px solid ${U.gray100}` }}>
+                <p style={{ ...ff(13,700,U.black), marginBottom:2 }}>{v}</p>
+                <p style={{ ...ff(10,400,U.gray400) }}>{l}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+        <button onClick={()=>setView("booking")} style={{ width:"100%", padding:"13px", borderRadius:100, background:"transparent", border:`1px solid ${U.gray200}`, ...ff(13,500,U.gray600), cursor:"pointer" }}>
+          Cancelar solicitud
+        </button>
+        <style>{`@keyframes pulse { 0%,100%{transform:scale(1);opacity:1} 50%{transform:scale(1.08);opacity:0.7} }`}</style>
+      </div>
+    );
+  };
+
+  // ── REJECTED ── pantalla cuando el socio rechaza o no responde
+  const Rejected = () => {
+    const w = selW;
+    return (
+      <div style={{ flex:1, display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", background:U.white, padding:"0 32px", textAlign:"center" }}>
+        <div style={{ width:72, height:72, borderRadius:"50%", background:"#FFF0F0", border:`2px solid #FFCCCC`, display:"flex", alignItems:"center", justifyContent:"center", fontSize:32, marginBottom:20 }}>😔</div>
+        <h2 style={{ ...ff(22,800,U.black), letterSpacing:-0.5, marginBottom:8 }}>Sin respuesta</h2>
+        <p style={{ ...ff(14,400,U.gray400), marginBottom:32, lineHeight:1.6 }}>El socio no pudo atender tu solicitud en este momento. Intenta con otro.</p>
+        <button onClick={()=>{ setView("workers"); }} style={{ width:"100%", padding:"15px", borderRadius:100, background:U.black, border:"none", ...ff(14,700,U.white), cursor:"pointer", marginBottom:10 }}>
+          Ver otros {selCat}s disponibles
+        </button>
+        <button onClick={()=>setView("home")} style={{ width:"100%", padding:"13px", borderRadius:100, background:"transparent", border:`1px solid ${U.gray200}`, ...ff(13,500,U.gray600), cursor:"pointer" }}>
+          Volver al inicio
+        </button>
+      </div>
+    );
+  };
+
+  const render = () => {
+    if(view==="workers") return <Workers/>;
+    if(view==="profile") return <Profile/>;
+    if(view==="booking") return <Booking/>;
+    if(view==="waiting") return <Waiting/>;
+    if(view==="rejected") return <Rejected/>;
+    if(view==="tracking") return <Tracking/>;
+    if(tab==="search") return <Search/>;
+    if(tab==="activity") return <Activity/>;
+    if(tab==="account") return <Account/>;
+    return <Home/>;
+  };
+
+  return (
+    <div style={{ flex:1, display:"flex", flexDirection:"column", background:U.white }}>
+      <SB dark={false}/>{render()}<BNav/>
+    </div>
+  );
+}
+
+// ══════════════════════════════════════════════════════════════
+//  MINI PARTNER PHONE — uno por cada socio/categoría
+// ══════════════════════════════════════════════════════════════
+function MiniPartner({ socio, online, onToggle, incomingRequest, onRequestHandled }) {
+  const [hasReq, setHasReq]     = useState(false);
+  const [activeJob, setActiveJob] = useState(null);
+  const [jobProg, setJobProg]   = useState(0);
+  const [cd, setCd]             = useState(30);
+  const [tab, setTab]           = useState("home");
+  const [loggedIn, setLoggedIn] = useState(false);
+  const [phone, setPhone]       = useState("");
+  const [otp, setOtp]           = useState("");
+  const [ls, setLs]             = useState("phone");
+
+  // La solicitud llega solo cuando el usuario confirma en la app — no se dispara sola
+  useEffect(()=>{
+    if(!online) setHasReq(false);
+  },[online]);
+
+  useEffect(()=>{
+    const active = hasReq || !!incomingRequest;
+    if(!active) return;
+    if(cd<=0){ setHasReq(false); onRequestHandled&&onRequestHandled("expired"); return; }
+    const t=setInterval(()=>setCd(c=>c-1),1000);
+    return ()=>clearInterval(t);
+  },[hasReq, !!incomingRequest, cd]);
+
+  // Arrancar countdown cuando llega una solicitud real del usuario
+  useEffect(()=>{
+    if(incomingRequest) { setCd(30); }
+  },[incomingRequest?.clientDesc]);
+
+  useEffect(()=>{
+    if(!activeJob) return;
+    const t=setInterval(()=>setJobProg(p=>Math.min(100,p+3)),500);
+    return ()=>clearInterval(t);
+  },[activeJob]);
+
+  const bg  = online?"#0A0A0A":U.white;
+  const sbg = online?"#111":U.white;
+  const tc  = online?U.white:U.black;
+  const bc  = online?"#2a2a2a":U.gray100;
+
+  if (!loggedIn) return (
+    <div style={{ flex:1, display:"flex", flexDirection:"column", background:"#0A0A0A" }}>
+      <SB dark/>
+      {ls==="phone"?(
+        <div style={{ flex:1, padding:"24px 18px" }}>
+          <div style={{ width:40, height:40, borderRadius:12, background:socio.color+"22", border:`1.5px solid ${socio.color}44`, display:"flex", alignItems:"center", justifyContent:"center", fontSize:20, marginBottom:16 }}>{socio.icon}</div>
+          <p style={{ ...ff(11,700,socio.color), letterSpacing:1, textTransform:"uppercase", marginBottom:6 }}>Socio Oficio</p>
+          <h2 style={{ ...ff(22,800,U.white), letterSpacing:-0.5, marginBottom:4 }}>{socio.name}</h2>
+          <p style={{ ...ff(11,400,"#888"), marginBottom:24 }}>{socio.role}</p>
+          <div style={{ background:"#161616", border:"1px solid #2e2e2e", borderRadius:10, padding:"12px 14px", display:"flex", gap:8, alignItems:"center", marginBottom:12 }}>
+            <span style={{ ...ff(12,500,"#666") }}>🇲🇽 +52</span>
+            <div style={{ width:1, height:16, background:"#333" }}/>
+            <input value={phone} onChange={e=>setPhone(e.target.value.replace(/\D/g,"").slice(0,10))} placeholder="10 dígitos"
+              style={{ background:"transparent", border:"none", outline:"none", ...ff(14,500,U.white), flex:1 }}/>
+          </div>
+          <button onClick={()=>phone.length>=8&&setLs("otp")} style={{ width:"100%", padding:"13px", borderRadius:100, background:U.green, border:"none", ...ff(13,700,U.white), cursor:"pointer", opacity:phone.length>=8?1:0.35 }}>Continuar</button>
+        </div>
+      ):(
+        <div style={{ flex:1, padding:"20px 18px" }}>
+          <button onClick={()=>setLs("phone")} style={{ background:"#1e1e1e", border:"1px solid #333", borderRadius:100, width:32, height:32, cursor:"pointer", color:U.white, fontSize:14, marginBottom:16 }}>←</button>
+          <h2 style={{ ...ff(20,800,U.white), marginBottom:6 }}>Código</h2>
+          <p style={{ ...ff(12,400,"#777"), marginBottom:20 }}>Enviado a +52 {phone}</p>
+          <div style={{ display:"flex", gap:8, marginBottom:16 }}>
+            {[0,1,2,3].map(i=>(
+              <div key={i} style={{ flex:1, height:44, background:"#161616", border:`1px solid ${otp.length>i?U.green:"#2e2e2e"}`, borderRadius:8, display:"flex", alignItems:"center", justifyContent:"center" }}>
+                <span style={{ ...ff(18,700,U.white) }}>{otp[i]?"●":""}</span>
+              </div>
+            ))}
+          </div>
+          <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr 1fr", gap:6, marginBottom:14 }}>
+            {[1,2,3,4,5,6,7,8,9,"",0,"⌫"].map((k,i)=>(
+              <button key={i} onClick={()=>{ if(k==="⌫") setOtp(p=>p.slice(0,-1)); else if(k!==""&&otp.length<4) setOtp(p=>p+k); }}
+                style={{ padding:"10px", background:k===""?"transparent":"#161616", border:k===""?"none":"1px solid #2a2a2a", borderRadius:8, ...ff(17,500,U.white), cursor:k===""?"default":"pointer" }}>{k}</button>
+            ))}
+          </div>
+          <button onClick={()=>otp.length===4&&setLoggedIn(true)} style={{ width:"100%", padding:"13px", borderRadius:100, background:U.green, border:"none", ...ff(13,700,U.white), cursor:"pointer", opacity:otp.length===4?1:0.35 }}>Entrar</button>
+        </div>
+      )}
+    </div>
+  );
+
+  const HomeTab = () => (
+    <div style={{ flex:1, overflowY:"auto", background:bg }}>
+      <div style={{ background:sbg, padding:"8px 14px 16px", transition:"background 0.4s" }}>
+        <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:14 }}>
+          <div>
+            <h3 style={{ ...ff(16,800,tc), letterSpacing:-0.3 }}>{socio.name}</h3>
+            <p style={{ ...ff(10,400,online?"#888":U.gray400) }}>{socio.icon} {socio.role}</p>
+          </div>
+          <Av initials={socio.initials} color={online?U.green:U.gray400} size={38}/>
+        </div>
+        <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", background:online?"#1A1A1A":U.gray50, border:`1px solid ${bc}`, borderRadius:100, padding:"10px 14px" }}>
+          <div>
+            <p style={{ ...ff(12,700,online?U.green:U.gray600) }}>{online?"● En línea":"○ Desconectado"}</p>
+            <p style={{ ...ff(9,400,online?"#777":U.gray400) }}>{online?"Recibiendo solicitudes":"Toca para activar"}</p>
+          </div>
+          <button onClick={onToggle} style={{ width:44, height:24, borderRadius:100, background:online?U.green:"#333", border:"none", cursor:"pointer", position:"relative", transition:"background 0.3s" }}>
+            <div style={{ position:"absolute", top:2.5, left:online?22:2.5, width:19, height:19, borderRadius:"50%", background:U.white, transition:"left 0.3s" }}/>
+          </button>
+        </div>
+      </div>
+
+      {(hasReq||incomingRequest)&&!activeJob&&(
+        <div style={{ margin:"10px 12px", background:"#111", borderRadius:14, padding:14, border:`2px solid ${U.green}` }}>
+          <div style={{ display:"flex", justifyContent:"space-between", marginBottom:8 }}>
+            <p style={{ ...ff(10,700,U.green), letterSpacing:1 }}>🔔 NUEVA SOLICITUD</p>
+            <p style={{ ...ff(11,700,cd<=10?U.red:"#888") }}>{cd}s</p>
+          </div>
+          <p style={{ ...ff(13,700,U.white), marginBottom:2 }}>{incomingRequest?.clientDesc||"Cliente"}</p>
+          <p style={{ ...ff(11,400,"#999"), marginBottom:8 }}>{socio.cat} · {incomingRequest?.dist||"0.8 km"} · ${incomingRequest?.price||350}</p>
+          {incomingRequest?.desc&&<div style={{ background:"#1a1a1a", borderRadius:8, padding:8, marginBottom:10 }}><p style={{ ...ff(11,400,"#aaa"), lineHeight:1.5 }}>"{incomingRequest.desc}"</p></div>}
+          <div style={{ height:3, background:"#222", borderRadius:3, marginBottom:10 }}>
+            <div style={{ width:`${(cd/30)*100}%`, height:"100%", background:cd<=10?U.red:U.green, borderRadius:3, transition:"width 1s" }}/>
+          </div>
+          <div style={{ display:"flex", gap:8 }}>
+            <button onClick={()=>{ setHasReq(false); onRequestHandled&&onRequestHandled("rejected"); }} style={{ flex:1, padding:9, borderRadius:100, background:"#1a1a1a", border:"1px solid #333", ...ff(11,600,"#888"), cursor:"pointer" }}>✕ Rechazar</button>
+            <button onClick={()=>{ setHasReq(false); onRequestHandled&&onRequestHandled("accepted"); setActiveJob({client:incomingRequest?.clientDesc||"Cliente",amount:incomingRequest?.price||350}); setJobProg(0); }}
+              style={{ flex:2, padding:9, borderRadius:100, background:U.green, border:"none", ...ff(11,700,U.white), cursor:"pointer" }}>✓ Aceptar</button>
+          </div>
+        </div>
+      )}
+
+      {activeJob&&(
+        <div style={{ margin:"10px 12px", background:sbg, border:`1px solid ${bc}`, borderRadius:14, padding:14 }}>
+          <div style={{ display:"flex", justifyContent:"space-between", marginBottom:8 }}>
+            <p style={{ ...ff(12,700,tc) }}>Trabajo activo</p>
+            <span style={{ ...ff(10,600,U.green) }}>● En curso</span>
+          </div>
+          <p style={{ ...ff(13,700,tc), marginBottom:2 }}>{socio.cat}</p>
+          <p style={{ ...ff(11,400,"#888"), marginBottom:10 }}>📍 0.8 km · $350</p>
+          <div style={{ height:4, background:online?"#222":U.gray100, borderRadius:4, marginBottom:8 }}>
+            <div style={{ width:`${jobProg}%`, height:"100%", background:U.green, borderRadius:4, transition:"width 0.5s" }}/>
+          </div>
+          <button onClick={()=>{ setActiveJob(null); setJobProg(0); }} style={{ width:"100%", padding:"9px", borderRadius:8, background:U.green, border:"none", ...ff(11,600,U.white), cursor:"pointer" }}>✓ Finalizar trabajo</button>
+        </div>
+      )}
+
+      <div style={{ margin:"0 12px 10px", background:sbg, border:`1px solid ${bc}`, borderRadius:12, padding:12 }}>
+        <p style={{ ...ff(11,700,tc), marginBottom:8 }}>Ganancias de hoy</p>
+        <p style={{ ...ff(24,800,tc), letterSpacing:-1 }}>$1,050</p>
+        <p style={{ ...ff(10,600,U.green), marginTop:2 }}>3 trabajos completados</p>
+      </div>
+
+      <div style={{ margin:"0 12px 12px", background:sbg, border:`1px solid ${bc}`, borderRadius:12, padding:12 }}>
+        <p style={{ ...ff(11,700,tc), marginBottom:8 }}>Último trabajo</p>
+        <div style={{ display:"flex", justifyContent:"space-between" }}>
+          <div><p style={{ ...ff(12,600,tc) }}>Ana García</p><p style={{ ...ff(10,400,"#888") }}>Hace 2 hrs</p></div>
+          <p style={{ ...ff(13,700,U.green) }}>+$420</p>
+        </div>
+      </div>
+    </div>
+  );
+
+  const BNavMini = () => (
+    <div style={{ borderTop:`1px solid ${bc}`, background:online?"#0d0d0d":U.white, display:"flex", padding:"8px 0 16px", flexShrink:0 }}>
+      {[{k:"home",ic:"🏠",l:"Inicio"},{k:"earn",ic:"💰",l:"Ganancias"},{k:"prof",ic:"👤",l:"Perfil"}].map(t=>(
+        <button key={t.k} onClick={()=>setTab(t.k)} style={{ flex:1, background:"none", border:"none", cursor:"pointer", display:"flex", flexDirection:"column", alignItems:"center", gap:2 }}>
+          <span style={{ fontSize:18, opacity:tab===t.k?1:0.3 }}>{t.ic}</span>
+          <span style={{ ...ff(9,tab===t.k?700:400,tc), opacity:tab===t.k?1:0.4 }}>{t.l}</span>
+        </button>
+      ))}
+    </div>
+  );
+
+  const EarnTab = () => (
+    <div style={{ flex:1, overflowY:"auto", background:bg, padding:"12px 12px 0" }}>
+      <h3 style={{ ...ff(16,800,tc), marginBottom:12 }}>Ganancias</h3>
+      <div style={{ background:U.black, borderRadius:14, padding:16, marginBottom:10 }}>
+        <p style={{ ...ff(11,400,"#888"), marginBottom:3 }}>Este mes</p>
+        <p style={{ ...ff(28,800,U.white), letterSpacing:-1.5 }}>$16,800</p>
+        <p style={{ ...ff(10,600,U.green), marginTop:3 }}>↑ 12% vs mes anterior</p>
+      </div>
+      {[["Esta semana","$4,200"],["Semana pasada","$3,800"]].map(([l,v])=>(
+        <div key={l} style={{ background:sbg, border:`1px solid ${bc}`, borderRadius:10, padding:12, marginBottom:8, display:"flex", justifyContent:"space-between" }}>
+          <span style={{ ...ff(12,500,tc) }}>{l}</span><span style={{ ...ff(13,700,tc) }}>{v}</span>
+        </div>
+      ))}
+    </div>
+  );
+
+  const ProfTab = () => (
+    <div style={{ flex:1, overflowY:"auto", background:bg, padding:"12px 12px 0" }}>
+      <div style={{ display:"flex", gap:10, alignItems:"center", marginBottom:14 }}>
+        <Av initials={socio.initials} color={online?U.green:U.gray400} size={50}/>
+        <div>
+          <h3 style={{ ...ff(15,800,tc) }}>{socio.name}</h3>
+          <p style={{ ...ff(10,400,"#888") }}>{socio.icon} {socio.role}</p>
+          <Stars r={socio.rating} sz={11}/>
+        </div>
+      </div>
+      {[["🔧","Mis servicios"],["📄","Documentos"],["🏦","Cobros"]].map(([ic,item])=>(
+        <div key={item} style={{ background:sbg, border:`1px solid ${bc}`, borderRadius:10, padding:12, marginBottom:8, display:"flex", gap:8, alignItems:"center" }}>
+          <span style={{ fontSize:16 }}>{ic}</span><span style={{ ...ff(12,500,tc), flex:1 }}>{item}</span><span style={{ color:"#555" }}>›</span>
+        </div>
+      ))}
+    </div>
+  );
+
+  return (
+    <div style={{ flex:1, display:"flex", flexDirection:"column", background:bg }}>
+      <SB dark={online}/>
+      {tab==="home"?<HomeTab/>:tab==="earn"?<EarnTab/>:<ProfTab/>}
+      <BNavMini/>
+    </div>
+  );
+}
+
+// ══════════════════════════════════════════════════════════════
+//  PHONE SHELL
+// ══════════════════════════════════════════════════════════════
+function Phone({ children, width=375, dark, label, badge }) {
+  return (
+    <div style={{ display:"flex", flexDirection:"column", alignItems:"center", gap:10, flexShrink:0 }}>
+      <div style={{ display:"flex", alignItems:"center", gap:6 }}>
+        <span style={{ fontFamily:"'SF Pro Display',-apple-system,sans-serif", fontSize:10, fontWeight:600, color:dark?"#ccc":"#888", letterSpacing:1, textTransform:"uppercase", background:dark?"#1A1A1A":U.gray100, padding:"5px 12px", borderRadius:100, border:`1px solid ${dark?"#333":U.gray200}` }}>{label}</span>
+        {badge&&<span style={{ fontFamily:"'SF Pro Display',-apple-system,sans-serif", fontSize:9, fontWeight:700, color:U.white, background:badge==="online"?U.green:U.gray400, padding:"3px 8px", borderRadius:100 }}>{badge==="online"?"● ONLINE":"○ OFFLINE"}</span>}
+      </div>
+      <div style={{ width, minHeight:680, background:dark?"#0A0A0A":U.white, borderRadius:44, border:`2px solid ${dark?"#222":"#ddd"}`, boxShadow:`0 24px 60px rgba(0,0,0,${dark?.6:.12})`, overflow:"hidden", display:"flex", flexDirection:"column" }}>
+        <div style={{ display:"flex", justifyContent:"center", paddingTop:8, flexShrink:0 }}>
+          <div style={{ width:100, height:26, background:dark?"#000":"#F0F0F0", borderRadius:16, display:"flex", alignItems:"center", justifyContent:"center", gap:6 }}>
+            <div style={{ width:8, height:8, borderRadius:"50%", background:dark?"#111":"#E0E0E0" }}/>
+            <div style={{ width:40, height:8, borderRadius:4, background:dark?"#111":"#E0E0E0" }}/>
+          </div>
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+// ══════════════════════════════════════════════════════════════
+//  ROOT
+// ══════════════════════════════════════════════════════════════
+function Root() {
+  const [onlineMap, setOnlineMap] = useState(
+    Object.fromEntries(SOCIOS.map(s=>[s.id, false]))
+  );
+  // pendingRequests: { [socioId]: { clientDesc, price, dist, desc } | null }
+  const [pendingRequests, setPendingRequests] = useState(
+    Object.fromEntries(SOCIOS.map(s=>[s.id, null]))
+  );
+  // bookingStatus: null | 'waiting' | 'accepted' | 'rejected'
+  const [bookingStatus, setBookingStatus] = useState(null);
+
+  const toggle = (id) => setOnlineMap(m=>({ ...m, [id]:!m[id] }));
+
+  // Llamado por UserApp cuando el usuario confirma una solicitud
+  const sendRequest = (socioId, requestData) => {
+    setPendingRequests(m=>({ ...m, [socioId]: requestData }));
+  };
+
+  const handleRequestDone = (socioId, result) => {
+    setPendingRequests(m=>({ ...m, [socioId]: null }));
+    if (result === 'accepted') setBookingStatus('accepted');
+    if (result === 'rejected') setBookingStatus('rejected');
+    if (result === 'expired')  setBookingStatus('rejected');
+  };
+
+  const liveWorkers = ALL_WORKERS.map(w => {
+    const esSocioConTelefono = SOCIOS.find(s=>s.id===w.id);
+    // Solo los 8 socios con teléfono propio pueden estar disponibles
+    return { ...w, available: esSocioConTelefono ? onlineMap[w.id] : false };
+  });
+
+  const onlineCount = Object.values(onlineMap).filter(Boolean).length;
+
+  return (
+    <div style={{ minHeight:"100vh", background:"#E4E4E4", fontFamily:"'SF Pro Display',-apple-system,sans-serif" }}>
+      {/* Header */}
+      <div style={{ background:U.white, borderBottom:`1px solid ${U.gray200}`, padding:"14px 24px", display:"flex", alignItems:"center", justifyContent:"space-between", position:"sticky", top:0, zIndex:10 }}>
+        <div>
+          <h1 style={{ ...ff(20,800,U.black), letterSpacing:-0.8, margin:0 }}>🔧 Oficio · Demo en vivo</h1>
+          <p style={{ ...ff(12,400,U.gray400), margin:"2px 0 0" }}>Activa socios y observa los cambios en tiempo real en la app del usuario</p>
+        </div>
+        <div style={{ display:"flex", alignItems:"center", gap:10 }}>
+          <div style={{ display:"flex", alignItems:"center", gap:8, background:U.gray50, border:`1px solid ${U.gray200}`, borderRadius:100, padding:"8px 16px" }}>
+            <div style={{ width:8, height:8, borderRadius:"50%", background:onlineCount>0?U.green:U.gray200, boxShadow:onlineCount>0?`0 0 6px ${U.green}`:"none" }}/>
+            <span style={{ ...ff(12,600,U.black) }}>{onlineCount} / {SOCIOS.length} socios en línea</span>
+          </div>
+          <button onClick={()=>{ const all=onlineCount<SOCIOS.length; setOnlineMap(Object.fromEntries(SOCIOS.map(s=>[s.id,all]))); }}
+            style={{ padding:"8px 16px", borderRadius:100, background:U.black, border:"none", ...ff(12,600,U.white), cursor:"pointer" }}>
+            {onlineCount<SOCIOS.length?"Activar todos":"Desactivar todos"}
+          </button>
+        </div>
+      </div>
+
+      {/* Indicadores rápidos */}
+      <div style={{ padding:"12px 24px", display:"flex", gap:8, overflowX:"auto" }}>
+        {SOCIOS.map(s=>(
+          <button key={s.id} onClick={()=>toggle(s.id)}
+            style={{ display:"flex", alignItems:"center", gap:6, padding:"6px 12px", borderRadius:100, background:onlineMap[s.id]?s.color+"18":U.white, border:`1px solid ${onlineMap[s.id]?s.color:U.gray200}`, cursor:"pointer", flexShrink:0, transition:"all 0.3s" }}>
+            <span style={{ fontSize:14 }}>{s.icon}</span>
+            <span style={{ ...ff(11,600,onlineMap[s.id]?s.color:U.gray600) }}>{s.name.split(" ")[0]}</span>
+            <div style={{ width:6, height:6, borderRadius:"50%", background:onlineMap[s.id]?U.green:U.gray200 }}/>
+          </button>
+        ))}
+      </div>
+
+      {/* Main layout: scroll horizontal */}
+      <div style={{ display:"flex", gap:20, padding:"8px 24px 32px", overflowX:"auto", alignItems:"flex-start" }}>
+
+        {/* USER PHONE — sticky */}
+        <div style={{ position:"sticky", left:0, zIndex:5, flexShrink:0 }}>
+          <Phone label="App Usuario" dark={false} width={340}>
+            <UserApp liveWorkers={liveWorkers} onLogout={()=>{}} onSendRequest={sendRequest} bookingStatus={bookingStatus} onBookingReset={()=>setBookingStatus(null)} />
+          </Phone>
+        </div>
+
+        {/* Divider */}
+        <div style={{ width:1, background:U.gray200, alignSelf:"stretch", flexShrink:0, marginTop:40 }}/>
+
+        {/* SOCIOS — scrollable */}
+        <div style={{ display:"flex", gap:16, alignItems:"flex-start", flexShrink:0 }}>
+          {SOCIOS.map(s=>(
+            <Phone key={s.id} label={s.name.split(" ")[0]} dark={true} width={280}
+              badge={onlineMap[s.id]?"online":"offline"}>
+              <MiniPartner socio={s} online={onlineMap[s.id]} onToggle={()=>toggle(s.id)} incomingRequest={pendingRequests[s.id]} onRequestHandled={(result)=>handleRequestDone(s.id, result)}/>
+            </Phone>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+    const domRoot = ReactDOM.createRoot(document.getElementById('root'));
+    domRoot.render(<Root />);
+  </script>
+</body>
+</html>
